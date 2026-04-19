@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<body>
+<div layout:fragment="content">
+  <div class="no-detail">
+    <div class="no-detail__header">
+      <div class="no-detail__name" th:text="${dep.name()}">library</div>
+      <div class="no-detail__version" th:text="${dep.version()}">1.0.0</div>
+    </div>
+
+    <div class="no-detail__meta">
+      <div class="no-detail__row">
+        <span class="no-detail__label">Version</span>
+        <span class="no-detail__value"><code class="no-code" th:text="${dep.version()}">1.0.0</code></span>
+      </div>
+      <div class="no-detail__row">
+        <span class="no-detail__label">PURL</span>
+        <span class="no-detail__value"><code class="no-code" th:text="${dep.purl()}">pkg:maven/...</code></span>
+      </div>
+      <div class="no-detail__row">
+        <span class="no-detail__label">Description</span>
+        <span class="no-detail__value" th:text="${dep.description()}">description</span>
+      </div>
+      <div class="no-detail__row" th:if="${dep.homepage()}">
+        <span class="no-detail__label">Homepage</span>
+        <span class="no-detail__value">
+          <a th:href="${dep.homepage()}" target="_blank" rel="noopener" th:text="${dep.homepage()}">link</a>
+        </span>
+      </div>
+    </div>
+
+    <div style="margin-top: var(--space-5); display: flex; gap: var(--space-3);">
+      <a th:href="${sonatypeUrl}" target="_blank" rel="noopener" class="no-btn no-btn--primary">
+        Research on Sonatype OSS Index ↗
+      </a>
+      <a th:href="@{/}" class="no-btn">← Back to all dependencies</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<body>
+<div layout:fragment="content">
+  <div class="hero">
+    <h1 class="hero__title" th:text="${appName}">apple-java1</h1>
+    <p class="hero__subtitle">Dependency Explorer — <span th:text="${ecosystem}">Java 21</span> / <span th:text="${framework}">Spring Boot</span></p>
+
+    <no-dep-search th:attr="data-deps=${depsJson}">
+      <div class="no-search">
+        <input type="text" class="no-search__input" placeholder="Search dependencies by name or version..." autocomplete="off">
+        <div class="no-search__results" style="display:none;"></div>
+      </div>
+    </no-dep-search>
+
+    <p class="dep-count" th:text="'Tracking ' + ${#lists.size(deps)} + ' direct dependencies'">Tracking 22 direct dependencies</p>
+  </div>
+
+  <div class="no-dep-grid">
+    <a th:each="dep : ${deps}"
+       th:href="@{/dep/{name}/{version}(name=${dep.name()}, version=${dep.version()})}"
+       class="no-dep-card">
+      <div class="no-dep-card__name" th:text="${dep.name()}">library</div>
+      <div class="no-dep-card__version" th:text="${dep.version()}">1.0.0</div>
+      <div class="no-dep-card__desc" th:text="${dep.description()}">description</div>
+    </a>
+  </div>
+</div>
+</body>
+</html>
