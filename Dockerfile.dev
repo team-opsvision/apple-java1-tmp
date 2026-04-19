@@ -1,0 +1,10 @@
+FROM eclipse-temurin:21-jdk-alpine
+WORKDIR /app
+RUN apk add --no-cache bash
+COPY pom.xml .
+COPY .mvn .mvn
+COPY mvnw .
+RUN chmod +x mvnw && ./mvnw -B -ntp dependency:go-offline
+COPY src ./src
+EXPOSE 8081
+CMD ["./mvnw", "spring-boot:run"]
