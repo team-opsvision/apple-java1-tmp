@@ -1,0 +1,9 @@
+{
+  "name": "apple-java1",
+  "ecosystem": "java",
+  "framework": "spring-boot",
+  "frameworkVersion": "3.4.x",
+  "javaVersion": "21",
+  "localPort": 8081,
+  "iqApplicationId": "apple-java1"
+}
