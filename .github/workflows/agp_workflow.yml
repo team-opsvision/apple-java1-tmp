@@ -1,0 +1,155 @@
+# Sonatype Guide — Agentic Patches (AGP) Workflow
+# Learn more: https://guide.sonatype.com
+# File: .github/workflows/agp_workflow.yml
+#
+# AGP scans your project dependencies, recommends upgrades, and opens
+# pull requests with the changes automatically.
+# Runs weekly on Mondays at 09:00 UTC or on-demand via workflow_dispatch.
+
+name: "Sonatype Guide - Agentic Patches"
+
+on:
+  # Scheduled weekly run every Monday at 09:00 UTC
+  schedule:
+    - cron: '0 9 * * 1'
+
+  # Manual trigger with optional overrides
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'AGP run mode (full | upgrade | fix)'
+        required: false
+        default: 'full'
+        type: string
+      vulnerabilities:
+        description: 'Comma-separated CVE IDs to target (optional)'
+        required: false
+        type: string
+      verbose:
+        description: 'Enable verbose logging'
+        required: false
+        default: false
+        type: boolean
+
+# Prevent concurrent AGP runs to avoid conflicting pull requests
+concurrency:
+  group: agp-workflow
+  cancel-in-progress: false
+
+permissions:
+  contents: write        # Push upgrade branches
+  pull-requests: write   # Open and update PRs
+  # id-token: write      # Uncomment if switching to AWS Bedrock OIDC auth
+
+jobs:
+  agp:
+    name: "Run Agentic Patches"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      # ── 1. Checkout ────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── 2. AWS Bedrock OIDC credentials ────────────────────────────────────
+      # Uncomment this step if you switch agent.provider to "bedrock" in agp.yml
+      # and set id-token: write in the permissions block above.
+      #
+      # - name: Configure AWS credentials (Bedrock OIDC)
+      #   uses: aws-actions/configure-aws-credentials@v4
+      #   with:
+      #     role-to-assume: arn:aws:iam::YOUR_ACCOUNT_ID:role/your-agp-role
+      #     aws-region: us-east-1
+
+      # ── 3. Private registry authentication ─────────────────────────────────
+      # This project uses Maven Central (public). Uncomment and adapt if you
+      # add a private Nexus/Artifactory registry to settings.xml.
+      #
+      # - name: Configure Maven private registry
+      #   uses: whelk-io/maven-settings-xml-action@v22
+      #   with:
+      #     repositories: >
+      #       [{"id": "private-nexus",
+      #         "url": "https://your-registry.example.com/repository/maven-public/",
+      #         "releases": {"enabled": "true"},
+      #         "snapshots": {"enabled": "false"}}]
+      #     servers: >
+      #       [{"id": "private-nexus",
+      #         "username": "${{ secrets.NEXUS_USERNAME }}",
+      #         "password": "${{ secrets.NEXUS_PASSWORD }}"}]
+
+      # ── 4. Run AGP action ───────────────────────────────────────────────────
+      - name: Run Sonatype AGP
+        uses: sonatype/agp-action@v1
+        with:
+          # Run mode; defaults to 'full' when triggered by schedule
+          mode: ${{ inputs.mode || 'full' }}
+
+          # Target specific CVEs (leave blank for all known vulnerabilities)
+          vulnerabilities: ${{ inputs.vulnerabilities }}
+
+          # Always open a pull request with the proposed changes
+          create-pr: 'true'
+
+          # Set dry-run: 'true' to preview changes without opening PRs
+          dry-run: 'false'
+
+          # Emit verbose log output when requested
+          verbose: ${{ inputs.verbose || 'false' }}
+
+          # Sonatype-hosted Docker registry for AGP tooling images (always required)
+          docker-registry: sonatype.repo.sonatype.app/docker-all
+
+          # ── Private Docker registry credentials ──────────────────────────
+          # Only needed if your own images live in a private registry.
+          # docker-username: ${{ secrets.DOCKER_USERNAME }}
+          # docker-password: ${{ secrets.DOCKER_PASSWORD }}
+
+          # ── npm private registry ──────────────────────────────────────────
+          # Uncomment if this repo had npm/yarn/pnpm projects using a private registry.
+          # npmrc-content: ${{ secrets.NPMRC_CONTENT }}
+
+          # ── Maven settings.xml ────────────────────────────────────────────
+          # Uncomment to inject a custom settings.xml for private Maven registries.
+          # Replace the inline XML with your actual server/mirror configuration.
+          #
+          # maven-settings-xml: |
+          #   <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+          #     <servers>
+          #       <server>
+          #         <id>private-nexus</id>
+          #         <username>${env.NEXUS_USERNAME}</username>
+          #         <password>${env.NEXUS_PASSWORD}</password>
+          #       </server>
+          #     </servers>
+          #     <mirrors>
+          #       <mirror>
+          #         <id>private-nexus</id>
+          #         <url>https://your-registry.example.com/repository/maven-public/</url>
+          #         <mirrorOf>central</mirrorOf>
+          #       </mirror>
+          #     </mirrors>
+          #   </settings>
+
+          # ── Python private registry ───────────────────────────────────────
+          # Not applicable — this project has no Python dependencies.
+          # pip-index-url: https://your-registry.example.com/simple/
+          # pip-extra-index-url: https://pypi.org/simple/
+
+        env:
+          # ── AI provider credentials ───────────────────────────────────────
+          # Uncomment ANTHROPIC_API_KEY if you enable agent.provider: anthropic in agp.yml.
+          # ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+          # AWS Bedrock: no separate env var needed — credentials come from the
+          # configure-aws-credentials OIDC step above (step 2).
+
+          # Guide dashboard tracking token (always required)
+          AGP_API_TOKEN: ${{ secrets.AGP_API_TOKEN }}
+          AGP_API_URL: https://api.guide.sonatype.com
+
+          # GitHub token used to open pull requests
+          # Switch to ${{ secrets.AGP_GITHUB_TOKEN }} (a PAT) if your org
+          # restricts the default GITHUB_TOKEN's pull-request permissions.
+          GITHUB_TOKEN: ${{ github.token }}

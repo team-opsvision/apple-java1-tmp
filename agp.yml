@@ -1,0 +1,92 @@
+# agp.yml — Sonatype Guide Agentic Patches configuration
+# Learn more: https://guide.sonatype.com
+# AGP runs without this file, but it gives you full control over
+# upgrade behaviour, validation, PR settings, and rate limits.
+
+version: "1"
+
+# ── Ignore ──────────────────────────────────────────────────────────────────
+# Paths and packages that AGP should never touch.
+ignore:
+  paths:
+    - "**/target/**"       # Maven build output
+    - "**/.mvn/**"         # Maven wrapper internals
+  packages:
+    # List package coordinates (groupId:artifactId) to permanently pin.
+    # Example: "com.example:legacy-sdk"
+    []
+
+# ── AI Agent ─────────────────────────────────────────────────────────────────
+# The agent attempts automated fixes when a simple version bump is not enough
+# (e.g., API changes, transitive conflicts). Disabled for now; enable by
+# setting enabled: true and uncommenting the provider + API key workflow step.
+agent:
+  enabled: false
+  # provider: anthropic        # "anthropic" or "bedrock"
+  # model: claude-sonnet-4-5   # Recommended model for patch work
+  maxFixAttempts: 3
+  timeout: 30m
+
+# ── Validation ────────────────────────────────────────────────────────────────
+# Commands AGP runs after each upgrade attempt to confirm the build still passes.
+# Uses the actual Maven wrapper command from this project's Makefile/CI.
+validation:
+  enabled: true
+  commands:
+    - "./mvnw -B -ntp test"   # Compile + run all unit tests
+  timeout: 10m
+
+# ── Pull Request settings ─────────────────────────────────────────────────────
+pr:
+  labels:
+    - dependencies
+    - automated
+    - agp
+  draft: false
+  # {{.GroupName}} is replaced with the dependency group name at runtime
+  titleTemplate: "chore(deps): {{.GroupName}}"
+  branchTemplate: "agp/{{.GroupID}}"
+  # Add GitHub usernames or team slugs to request reviews automatically.
+  reviewers: []
+
+# ── Rate limits ───────────────────────────────────────────────────────────────
+# Prevents AGP from flooding the repository with PRs.
+limits:
+  maxOpenPRs: 5      # Stop opening new PRs once this many are already open
+  maxPRsPerRun: 10   # Cap on PRs opened in a single workflow run
+  waitPeriod:
+    major: 7d        # Wait 7 days before re-proposing a major upgrade
+    minor: 3d
+    patch: 1d
+
+# ── Auto-merge ────────────────────────────────────────────────────────────────
+# When enabled, AGP merges its own PRs after CI passes.
+# Recommended: enable only for patch upgrades once you trust the validation suite.
+automerge:
+  enabled: false
+  method: squash   # "squash" | "merge" | "rebase"
+
+# ── Grouping ──────────────────────────────────────────────────────────────────
+# Controls how upgrades are grouped into pull requests.
+# "individual" = one PR per dependency (easiest to review and revert).
+# Switch to "ecosystem" or define custom rules to batch related upgrades.
+grouping:
+  strategy: individual
+  # rules:
+  #   - name: "Spring Boot BOM"
+  #     packages:
+  #       - "org.springframework.boot:*"
+  #       - "org.springframework:*"
+
+# ── Projects (monorepo) ───────────────────────────────────────────────────────
+# This is a single-project repository — the section below is commented out.
+# Uncomment and populate if you split this repo into sub-projects.
+#
+# projects:
+#   apple-java1:
+#     path: .
+#     ecosystem: maven
+#     validation:
+#       enabled: true
+#       commands:
+#         - "./mvnw -B -ntp test"
