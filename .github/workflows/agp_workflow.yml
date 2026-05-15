@@ -81,7 +81,7 @@ jobs:
 
       # ── 4. Run AGP action ───────────────────────────────────────────────────
       - name: Run Sonatype AGP
-        uses: sonatype/agp-action@v1
+        uses: sonatype/agp-action@b9233853d7e5dc09bb906075f39dcc34246cb812
         with:
           # Run mode; defaults to 'full' when triggered by schedule
           mode: ${{ inputs.mode || 'full' }}
